@@ -1,3 +1,5 @@
+import { useNotification } from '@/contexts/NotificationContext';
+import { usePocket } from '@/contexts/PocketContext';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import {
@@ -5,6 +7,8 @@ import {
   Check,
   ChevronDown,
   Droplets,
+  Fingerprint,
+  Lock,
   ShieldAlert,
   ShoppingBag,
   User,
@@ -14,6 +18,7 @@ import {
 } from 'lucide-react-native';
 import React, { useState } from 'react';
 import {
+  Alert,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -21,11 +26,12 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  ToastAndroid,
   TouchableOpacity,
   View
 } from 'react-native';
 
-interface PocketTemplate {
+type PocketTemplate = {
   id: string;
   name: string;
   icon: any;
@@ -34,7 +40,7 @@ interface PocketTemplate {
   isAutoBilling?: boolean;
 }
 
-interface FamilyMember {
+type FamilyMember =  {
   id: string;
   name: string;
   role: string;
@@ -50,6 +56,12 @@ const pocketTemplates: PocketTemplate[] = [
 ];
 
 export default function AddPocketScreen() {
+  const { addPocket, hasPocketName } = usePocket();
+  const { addNotification } = useNotification();
+  const [showSecurityModal, setShowSecurityModal] = useState<boolean>(false);
+  const [authMethod, setAuthMethod] = useState<'pin' | 'fingerprint'>('pin');
+  const [pinInput, setPinInput] = useState('');
+  const [isAuthenticating, setIsAuthenticating] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState<string | null>(null);
   const [isCustom, setIsCustom] = useState(false);
   const [pocketName, setPocketName] = useState('');
@@ -88,9 +100,88 @@ export default function AddPocketScreen() {
     setIsAutoBilling(false);
   };
 
-  const handleSubmit = () => {
-    // Submit logic here
+  const completePocketCreation = async () => {
+    const normalizedName = pocketName.trim();
+    const amount = parseInt(targetAmount.replace(/[^0-9]/g, ''), 10) || 0;
+    const selectedTemplateConfig = pocketTemplates.find((template) => template.id === selectedTemplate);
+
+    await addPocket({
+      id: `custom-${Date.now()}`,
+      name: normalizedName,
+      owner: selectedMember?.name || 'Keluarga',
+      balance: amount,
+      color: selectedTemplateConfig?.color || '#E2E8F0',
+      textColor: '#334155',
+      iconBg: selectedTemplateConfig?.iconBg || '#64748B',
+      autoBilling: isAutoBilling,
+      billingDate: isAutoBilling ? `Setiap tanggal ${billingDate}` : undefined,
+      nextBilling: isAutoBilling ? `Tanggal ${billingDate} bulan depan` : undefined,
+      forMe: false,
+      createdBy: 'Anda',
+      withdrawDate: giveToMember ? `Tanggal ${withdrawDate}` : undefined,
+      givenBy: giveToMember && selectedMember ? selectedMember.name : undefined,
+      contributors: [
+        {
+          name: 'Anda',
+          amount,
+        },
+      ],
+    });
+
+    await addNotification({
+      type: 'system',
+      title: 'Pocket Baru Ditambahkan',
+      message: `Pocket ${normalizedName} berhasil dibuat dengan target ${amount.toLocaleString('id-ID')}.`,
+    });
+
+    if (Platform.OS === 'android') {
+      ToastAndroid.show('Pocket berhasil disimpan', ToastAndroid.SHORT);
+    } else {
+      Alert.alert('Berhasil', 'Pocket berhasil disimpan');
+    }
+
+    setShowSecurityModal(false);
+    setPinInput('');
     router.back();
+  };
+
+  const handleSubmit = async () => {
+    const normalizedName = pocketName.trim();
+    if (hasPocketName(normalizedName)) {
+      if (Platform.OS === 'android') {
+        ToastAndroid.show('Nama pocket sudah digunakan', ToastAndroid.SHORT);
+      } else {
+        Alert.alert('Gagal', 'Nama pocket sudah digunakan');
+      }
+      return;
+    }
+
+    setAuthMethod('pin');
+    setPinInput('');
+    setShowSecurityModal(true);
+  };
+
+  const handlePinVerification = async () => {
+    if (pinInput !== '123456') {
+      if (Platform.OS === 'android') {
+        ToastAndroid.show('PIN salah. Gunakan PIN demo 123456', ToastAndroid.SHORT);
+      } else {
+        Alert.alert('PIN Salah', 'Gunakan PIN demo 123456');
+      }
+      return;
+    }
+
+    setIsAuthenticating(true);
+    await completePocketCreation();
+    setIsAuthenticating(false);
+  };
+
+  const handleFingerprintVerification = async () => {
+    setIsAuthenticating(true);
+    setTimeout(async () => {
+      await completePocketCreation();
+      setIsAuthenticating(false);
+    }, 500);
   };
 
   const isFormValid = () => {
@@ -517,6 +608,94 @@ export default function AddPocketScreen() {
                 </TouchableOpacity>
               ))}
             </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Security Verification Modal */}
+      <Modal
+        visible={showSecurityModal}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => {
+          if (!isAuthenticating) {
+            setShowSecurityModal(false);
+          }
+        }}
+      >
+        <View style={styles.centeredModalOverlay}>
+          <View style={styles.securityModalContainer}>
+            <View style={styles.securityHeader}>
+              <Lock size={20} color="#F59E0B" />
+              <Text style={styles.securityTitle}>Verifikasi Keamanan</Text>
+            </View>
+
+            <Text style={styles.securityDesc}>
+              Sebelum membuat pocket, verifikasi dengan PIN atau fingerprint.
+            </Text>
+
+            <View style={styles.authMethodTabs}>
+              <TouchableOpacity
+                style={[styles.authMethodTab, authMethod === 'pin' && styles.authMethodTabActive]}
+                onPress={() => setAuthMethod('pin')}
+              >
+                <Text style={[styles.authMethodTabText, authMethod === 'pin' && styles.authMethodTabTextActive]}>PIN</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.authMethodTab, authMethod === 'fingerprint' && styles.authMethodTabActive]}
+                onPress={() => setAuthMethod('fingerprint')}
+              >
+                <Text style={[styles.authMethodTabText, authMethod === 'fingerprint' && styles.authMethodTabTextActive]}>Fingerprint</Text>
+              </TouchableOpacity>
+            </View>
+
+            {authMethod === 'pin' ? (
+              <>
+                <TextInput
+                  style={styles.pinInput}
+                  placeholder="Masukkan 6 digit PIN"
+                  placeholderTextColor="#94A3B8"
+                  value={pinInput}
+                  onChangeText={setPinInput}
+                  keyboardType="number-pad"
+                  secureTextEntry
+                  maxLength={6}
+                />
+                <Text style={styles.pinHint}>Demo PIN: 123456</Text>
+                <TouchableOpacity
+                  style={[styles.verifyBtn, isAuthenticating && styles.verifyBtnDisabled]}
+                  onPress={handlePinVerification}
+                  disabled={isAuthenticating}
+                >
+                  <Text style={styles.verifyBtnText}>
+                    {isAuthenticating ? 'Memverifikasi...' : 'Verifikasi PIN'}
+                  </Text>
+                </TouchableOpacity>
+              </>
+            ) : (
+              <>
+                <View style={styles.fingerprintIconWrap}>
+                  <Fingerprint size={48} color="#F59E0B" />
+                </View>
+                <TouchableOpacity
+                  style={[styles.verifyBtn, isAuthenticating && styles.verifyBtnDisabled]}
+                  onPress={handleFingerprintVerification}
+                  disabled={isAuthenticating}
+                >
+                  <Text style={styles.verifyBtnText}>
+                    {isAuthenticating ? 'Memverifikasi...' : 'Scan Fingerprint'}
+                  </Text>
+                </TouchableOpacity>
+              </>
+            )}
+
+            <TouchableOpacity
+              style={styles.cancelVerifyBtn}
+              onPress={() => setShowSecurityModal(false)}
+              disabled={isAuthenticating}
+            >
+              <Text style={styles.cancelVerifyBtnText}>Batal</Text>
+            </TouchableOpacity>
           </View>
         </View>
       </Modal>
@@ -992,5 +1171,103 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '500',
     color: '#1E293B',
+  },
+
+  // Security Modal
+  securityModalContainer: {
+    width: '88%',
+    backgroundColor: '#FFF',
+    borderRadius: 20,
+    padding: 20,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  securityHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 8,
+  },
+  securityTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#1E293B',
+  },
+  securityDesc: {
+    fontSize: 13,
+    lineHeight: 20,
+    color: '#64748B',
+    marginBottom: 16,
+  },
+  authMethodTabs: {
+    flexDirection: 'row',
+    backgroundColor: '#F1F5F9',
+    borderRadius: 12,
+    padding: 4,
+    marginBottom: 14,
+    gap: 6,
+  },
+  authMethodTab: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: 10,
+    alignItems: 'center',
+  },
+  authMethodTabActive: {
+    backgroundColor: '#FFFFFF',
+  },
+  authMethodTabText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#64748B',
+  },
+  authMethodTabTextActive: {
+    color: '#1E293B',
+  },
+  pinInput: {
+    backgroundColor: '#F8FAFC',
+    borderRadius: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    fontSize: 16,
+    color: '#1E293B',
+    marginBottom: 8,
+  },
+  pinHint: {
+    fontSize: 12,
+    color: '#94A3B8',
+    marginBottom: 12,
+  },
+  fingerprintIconWrap: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 12,
+    marginBottom: 12,
+  },
+  verifyBtn: {
+    backgroundColor: '#F59E0B',
+    borderRadius: 12,
+    paddingVertical: 13,
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  verifyBtnDisabled: {
+    opacity: 0.6,
+  },
+  verifyBtnText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+  cancelVerifyBtn: {
+    alignItems: 'center',
+    paddingVertical: 10,
+  },
+  cancelVerifyBtnText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#64748B',
   },
 });

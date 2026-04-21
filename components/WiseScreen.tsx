@@ -1,45 +1,51 @@
+import { usePocket } from '@/contexts/PocketContext';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import {
-  AlertTriangle,
-  ArrowDownCircle,
-  Bell,
-  Calendar,
-  CheckCircle,
-  Clock,
-  Droplets,
-  Eye,
-  EyeOff,
-  LightbulbIcon,
-  PieChart,
-  Plus,
-  RefreshCw,
-  TrendingUp,
-  Wallet,
-  X,
-  XCircle,
-  Zap
+    AlertTriangle,
+    ArrowDownCircle,
+    Bell,
+    Calendar,
+    CheckCircle,
+    Clock,
+    Droplets,
+    Eye,
+    EyeOff,
+    LightbulbIcon,
+    PieChart,
+    Plus,
+    RefreshCw,
+    TrendingUp,
+    Wallet,
+    X,
+    XCircle,
+    Zap
 } from 'lucide-react-native';
 import React, { useState } from 'react';
 import {
-  Image,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View
+    Alert,
+    Image,
+    KeyboardAvoidingView,
+    Modal,
+    Platform,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TextInput,
+    ToastAndroid,
+    TouchableOpacity,
+    View
 } from 'react-native';
 import { useBalanceVisibility } from '../contexts/BalanceVisibilityContext';
 
 export default function WiseScreen() {
   const { showBalance, toggleBalance } = useBalanceVisibility();
+  const { customPockets, updatePocket, deletePocket, hasPocketName } = usePocket();
   const [activeTab, setActiveTab] = useState<'all' | 'auto' | 'forMe'>('all');
   const [selectedPocket, setSelectedPocket] = useState<any>(null);
   const [showPocketDetail, setShowPocketDetail] = useState(false);
+  const [showEditPocketModal, setShowEditPocketModal] = useState(false);
+  const [editPocketName, setEditPocketName] = useState('');
   const [selectedApproval, setSelectedApproval] = useState<any>(null);
   const [showApprovalDetail, setShowApprovalDetail] = useState(false);
   const [showAnalysis, setShowAnalysis] = useState(false);
@@ -51,7 +57,7 @@ export default function WiseScreen() {
   const [withdrawReason, setWithdrawReason] = useState('');
   
   // Data Dummy
-  const wisePockets = [
+  const baseWisePockets = [
     { id: 1, name: 'Saku Adik', owner: 'Raka', balance: 150000, color: '#FEF9C3', textColor: '#A16207', iconBg: '#FACC15', autoBilling: false, forMe: false, createdBy: 'Ibu', contributors: [{ name: 'Ibu', amount: 150000, avatar: 'https://api.dicebear.com/7.x/avataaars/png?seed=Aneka' }] },
     { id: 2, name: 'Belanja Ibu', owner: 'Ibu', balance: 2400000, color: '#DCFCE7', textColor: '#15803D', iconBg: '#4ADE80', autoBilling: false, forMe: false, createdBy: 'Ayah', contributors: [{ name: 'Ayah', amount: 1500000, avatar: require('@/assets/images/ayah.jpeg') }, { name: 'Ibu', amount: 900000, avatar: 'https://api.dicebear.com/7.x/avataaars/png?seed=Aneka' }] },
     { id: 3, name: 'Tagihan Listrik', owner: 'PLN', balance: 500000, color: '#DBEAFE', textColor: '#1D4ED8', iconBg: '#3B82F6', autoBilling: true, billingDate: 'Setiap tanggal 1', nextBilling: '1 Feb 2026', forMe: false, createdBy: 'Ayah', contributors: [{ name: 'Ayah', amount: 500000, avatar: require('@/assets/images/ayah.jpeg') }] },
@@ -59,6 +65,8 @@ export default function WiseScreen() {
     { id: 5, name: 'Darurat', owner: 'Ayah', balance: 5000000, color: '#FEE2E2', textColor: '#B91C1C', iconBg: '#F87171', autoBilling: false, forMe: false, createdBy: 'Ayah', contributors: [{ name: 'Ayah', amount: 3000000, avatar: require('@/assets/images/ayah.jpeg') }, { name: 'Raka', amount: 2000000, avatar: 'https://api.dicebear.com/7.x/avataaars/png?seed=Raka' }] },
     { id: 6, name: 'Tabungan dari Raka', owner: 'Raka', balance: 800000, color: '#E0E7FF', textColor: '#4338CA', iconBg: '#818CF8', autoBilling: false, forMe: true, withdrawDate: '15 Feb 2026', givenBy: 'Raka (Anak Pertama)', createdBy: 'Raka', contributors: [{ name: 'Raka', amount: 800000, avatar: 'https://api.dicebear.com/7.x/avataaars/png?seed=Raka' }] },
   ];
+
+  const wisePockets = [...customPockets, ...baseWisePockets];
 
   // Filter pockets based on active tab
   const filteredPockets = wisePockets.filter(pocket => {
@@ -70,12 +78,6 @@ export default function WiseScreen() {
   const totalAllocated = wisePockets.reduce((acc, curr) => acc + curr.balance, 0);
   const autoCount = wisePockets.filter(p => p.autoBilling).length;
   const forMeCount = wisePockets.filter(p => p.forMe).length;
-
-  const familyMembers = [
-    { id: 'user1', name: 'Ayah', role: 'Kepala Keluarga', avatar: require('@/assets/images/ayah.jpeg') },
-    { id: 'user2', name: 'Ibu', role: 'Ibu', avatar: 'https://api.dicebear.com/7.x/avataaars/png?seed=Aneka' },
-    { id: 'user3', name: 'Raka', role: 'Anak Pertama', avatar: 'https://api.dicebear.com/7.x/avataaars/png?seed=Raka' },
-  ];
 
   const pendingApprovals = [
     { 
@@ -127,6 +129,74 @@ export default function WiseScreen() {
   const handlePocketClick = (pocket: any) => {
     setSelectedPocket(pocket);
     setShowPocketDetail(true);
+  };
+
+  const isCustomPocket = Boolean(selectedPocket?.id?.toString().startsWith('custom-'));
+
+  const openEditPocketModal = () => {
+    if (!selectedPocket) {
+      return;
+    }
+    setEditPocketName(selectedPocket.name);
+    setShowEditPocketModal(true);
+  };
+
+  const handleSavePocketName = async () => {
+    if (!selectedPocket) {
+      return;
+    }
+
+    const nextName = editPocketName.trim();
+    if (!nextName) {
+      if (Platform.OS === 'android') {
+        ToastAndroid.show('Nama pocket tidak boleh kosong', ToastAndroid.SHORT);
+      } else {
+        Alert.alert('Gagal', 'Nama pocket tidak boleh kosong');
+      }
+      return;
+    }
+
+    if (hasPocketName(nextName, selectedPocket.id)) {
+      if (Platform.OS === 'android') {
+        ToastAndroid.show('Nama pocket sudah digunakan', ToastAndroid.SHORT);
+      } else {
+        Alert.alert('Gagal', 'Nama pocket sudah digunakan');
+      }
+      return;
+    }
+
+    await updatePocket(selectedPocket.id, { name: nextName });
+    setSelectedPocket((prev: any) => (prev ? { ...prev, name: nextName } : prev));
+    setShowEditPocketModal(false);
+
+    if (Platform.OS === 'android') {
+      ToastAndroid.show('Nama pocket berhasil diubah', ToastAndroid.SHORT);
+    } else {
+      Alert.alert('Berhasil', 'Nama pocket berhasil diubah');
+    }
+  };
+
+  const handleDeletePocket = () => {
+    if (!selectedPocket) {
+      return;
+    }
+
+    Alert.alert(
+      'Hapus Pocket?',
+      `Pocket ${selectedPocket.name} akan dihapus permanen.`,
+      [
+        { text: 'Batal', style: 'cancel' },
+        {
+          text: 'Hapus',
+          style: 'destructive',
+          onPress: async () => {
+            await deletePocket(selectedPocket.id);
+            setShowPocketDetail(false);
+            setSelectedPocket(null);
+          },
+        },
+      ]
+    );
   };
 
   const handleApprovalClick = (approval: any) => {
@@ -181,7 +251,6 @@ export default function WiseScreen() {
     if (!withdrawAmount.trim() || !withdrawReason.trim()) {
       // Validation: both fields are required
       if (Platform.OS === 'android') {
-        const ToastAndroid = require('react-native').ToastAndroid;
         ToastAndroid.show('Jumlah dan alasan harus diisi', ToastAndroid.SHORT);
       }
       return;
@@ -190,7 +259,6 @@ export default function WiseScreen() {
     const amount = parseFloat(withdrawAmount.replace(/[^0-9]/g, ''));
     if (!selectedPocket || amount <= 0 || amount > selectedPocket.balance) {
       if (Platform.OS === 'android') {
-        const ToastAndroid = require('react-native').ToastAndroid;
         ToastAndroid.show('Jumlah tidak valid', ToastAndroid.SHORT);
       }
       return;
@@ -208,7 +276,6 @@ export default function WiseScreen() {
 
     // Show success message
     if (Platform.OS === 'android') {
-      const ToastAndroid = require('react-native').ToastAndroid;
       ToastAndroid.show('Permintaan pencairan berhasil diajukan', ToastAndroid.LONG);
     }
 
@@ -242,7 +309,7 @@ export default function WiseScreen() {
             <Text style={styles.greeting}>Mode Pengawasan</Text>
             <Text style={styles.userName}>FamWise</Text>
           </View>
-          <TouchableOpacity style={styles.notifBtn}>
+          <TouchableOpacity style={styles.notifBtn} onPress={() => router.push('/notifications')}>
             <Bell size={20} color="#475569" />
             <View style={styles.notifDot} />
           </TouchableOpacity>
@@ -1126,9 +1193,67 @@ export default function WiseScreen() {
                   </View>
                 )}
 
+                {isCustomPocket && (
+                  <View style={styles.pocketManageSection}>
+                    <Text style={styles.pocketManageTitle}>Kelola Pocket Anda</Text>
+                    <TouchableOpacity
+                      style={styles.editPocketBtn}
+                      onPress={openEditPocketModal}
+                      activeOpacity={0.8}
+                    >
+                      <Text style={styles.editPocketBtnText}>Ubah Nama Pocket</Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      style={styles.deletePocketBtn}
+                      onPress={handleDeletePocket}
+                      activeOpacity={0.8}
+                    >
+                      <Text style={styles.deletePocketBtnText}>Hapus Pocket</Text>
+                    </TouchableOpacity>
+                  </View>
+                )}
+
                 <View style={{ height: 20 }} />
               </ScrollView>
             )}
+          </View>
+        </View>
+      </Modal>
+
+      <Modal
+        visible={showEditPocketModal}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setShowEditPocketModal(false)}
+      >
+        <View style={styles.centeredModalOverlay}>
+          <View style={styles.editPocketModalCard}>
+            <Text style={styles.editPocketModalTitle}>Ubah Nama Pocket</Text>
+            <TextInput
+              style={styles.editPocketInput}
+              placeholder="Masukkan nama baru"
+              placeholderTextColor="#94A3B8"
+              value={editPocketName}
+              onChangeText={setEditPocketName}
+              autoFocus
+            />
+            <View style={styles.editPocketActions}>
+              <TouchableOpacity
+                style={styles.editPocketCancelBtn}
+                onPress={() => setShowEditPocketModal(false)}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.editPocketCancelText}>Batal</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.editPocketSaveBtn}
+                onPress={handleSavePocketName}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.editPocketSaveText}>Simpan</Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
       </Modal>
@@ -2350,6 +2475,97 @@ const styles = StyleSheet.create({
     color: '#3B82F6',
     textAlign: 'center',
     lineHeight: 18,
+  },
+  pocketManageSection: {
+    backgroundColor: '#FFFFFF',
+    marginHorizontal: 20,
+    marginBottom: 16,
+    borderRadius: 16,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    gap: 10,
+  },
+  pocketManageTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#1E293B',
+  },
+  editPocketBtn: {
+    backgroundColor: '#EFF6FF',
+    borderRadius: 12,
+    paddingVertical: 12,
+    alignItems: 'center',
+  },
+  editPocketBtnText: {
+    color: '#1D4ED8',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  deletePocketBtn: {
+    backgroundColor: '#FEF2F2',
+    borderRadius: 12,
+    paddingVertical: 12,
+    alignItems: 'center',
+  },
+  deletePocketBtnText: {
+    color: '#DC2626',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  editPocketModalCard: {
+    width: '88%',
+    backgroundColor: '#FFF',
+    borderRadius: 16,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  editPocketModalTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#0F172A',
+    marginBottom: 12,
+  },
+  editPocketInput: {
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 14,
+    color: '#1E293B',
+    marginBottom: 14,
+  },
+  editPocketActions: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  editPocketCancelBtn: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 11,
+    borderRadius: 10,
+    backgroundColor: '#E2E8F0',
+  },
+  editPocketCancelText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#334155',
+  },
+  editPocketSaveBtn: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 11,
+    borderRadius: 10,
+    backgroundColor: '#F59E0B',
+  },
+  editPocketSaveText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#FFFFFF',
   },
   
   // Analysis Modal Styles

@@ -2,46 +2,33 @@ import { useBalanceVisibility } from '@/contexts/BalanceVisibilityContext';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import {
-  AlertCircle,
-  ArrowUpRight,
-  Bell,
-  ChevronRight,
-  Eye,
-  EyeOff,
-  Gamepad2,
-  History,
-  Menu,
-  Plus,
-  Send,
-  ShieldCheck,
-  Target,
-  Users,
-  Wallet,
-  WalletCards
+    AlertCircle,
+    ArrowUpRight,
+    Bell,
+    ChevronRight,
+    Eye,
+    EyeOff,
+    Gamepad2,
+    History,
+    Menu,
+    Plus,
+    Send,
+    Users,
+    Wallet,
+    WalletCards
 } from 'lucide-react-native';
 import React from 'react';
 import {
-  Dimensions,
-  Image,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View
+    Platform,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View
 } from 'react-native';
-
-const { width } = Dimensions.get('window');
 
 interface PayScreenProps {
   onNavigateToWise?: () => void;
-}
-
-interface FamilyMember {
-  id: string;
-  name: string;
-  role: string;
-  avatar: string;
 }
 
 export default function PayScreen({ onNavigateToWise }: PayScreenProps) {
@@ -49,19 +36,32 @@ export default function PayScreen({ onNavigateToWise }: PayScreenProps) {
 
   // Data Dummy
   const personalBalance = 4500000;
-  
-  const familyMembers: FamilyMember[] = [
-    { id: '1', name: 'Budi (Saya)', role: 'Ayah', avatar: require('@/assets/images/ayah.jpeg') },
-    { id: '2', name: 'Siti', role: 'Ibu', avatar: 'https://api.dicebear.com/7.x/avataaars/png?seed=Aneka' },
-    { id: '3', name: 'Raka', role: 'Anak Pertama', avatar: 'https://api.dicebear.com/7.x/avataaars/png?seed=Raka' },
-    { id: '4', name: 'Rina', role: 'Anak Kedua', avatar: 'https://api.dicebear.com/7.x/avataaars/png?seed=Lola' },
-  ];
-  
-  const wisePockets = [
-    { id: 1, name: 'Saku Adik', owner: 'Raka', balance: 150000, limit: 500000, color: '#FEF9C3', textColor: '#A16207', iconBg: '#FACC15', percent: 30 },
-    { id: 2, name: 'Tagihan Listrik', owner: 'PLN', balance: 500000, limit: 700000, color: '#DBEAFE', textColor: '#1D4ED8', iconBg: '#3B82F6', percent: 75 },
-    { id: 3, name: 'Tagihan Air', owner: 'PDAM', balance: 250000, limit: 300000, color: '#CFFAFE', textColor: '#0E7490', iconBg: '#06B6D4', percent: 45 },
-    { id: 4, name: 'Belanja Ibu', owner: 'Ibu', balance: 2400000, limit: 3000000, color: '#DCFCE7', textColor: '#15803D', iconBg: '#4ADE80', percent: 80 },
+
+  const recentTransactions = [
+    {
+      id: 'tx-1',
+      title: 'Transfer ke Raka',
+      subtitle: 'Pocket Saku Adik',
+      amount: 150000,
+      type: 'debit' as const,
+      time: '09:45',
+    },
+    {
+      id: 'tx-2',
+      title: 'Top Up Saldo',
+      subtitle: 'BCA Virtual Account',
+      amount: 500000,
+      type: 'credit' as const,
+      time: 'Kemarin',
+    },
+    {
+      id: 'tx-3',
+      title: 'Bayar Tagihan Listrik',
+      subtitle: 'Auto-billing PLN',
+      amount: 325000,
+      type: 'debit' as const,
+      time: 'Kemarin',
+    },
   ];
 
   const pendingApprovals = [
@@ -128,7 +128,7 @@ export default function PayScreen({ onNavigateToWise }: PayScreenProps) {
             <Text style={styles.greeting}>Halo, Budi</Text>
             <Text style={styles.userName}>FamPay</Text>
           </View>
-          <TouchableOpacity style={styles.notifBtn}>
+          <TouchableOpacity style={styles.notifBtn} onPress={() => router.push('/notifications')}>
             <Bell size={20} color="#475569" />
             <View style={styles.notifDot} />
           </TouchableOpacity>
@@ -170,41 +170,6 @@ export default function PayScreen({ onNavigateToWise }: PayScreenProps) {
             </View>
           </LinearGradient>
 
-          {/* FAMILY MEMBERS */}
-          <View style={{ marginTop: 24, marginBottom: 8 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-              <Text style={styles.sectionTitle}>Anggota Keluarga</Text>
-              <TouchableOpacity onPress={() => router.push('/manage-family')}>
-                 <Text style={styles.seeAllText}>Atur</Text>
-              </TouchableOpacity>
-            </View>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-               {familyMembers.map((member) => (
-                 <View key={member.id} style={{ width: '25%', alignItems: 'center', marginBottom: 16 }}>
-                    <View style={{ 
-                        width: 60, 
-                        height: 60, 
-                        borderRadius: 30, 
-                        borderWidth: 2, 
-                        borderColor: '#fff', 
-                        justifyContent: 'center', 
-                        alignItems: 'center',
-                        backgroundColor: '#F1F5F9',
-                        shadowColor: "#000",
-                        shadowOffset: { width: 0, height: 2 },
-                        shadowOpacity: 0.1,
-                        shadowRadius: 3,
-                        elevation: 2,
-                    }}>
-                      <Image source={typeof member.avatar === 'string' ? { uri: member.avatar } : member.avatar} style={{ width: 54, height: 54, borderRadius: 27 }} />
-                    </View>
-                    <Text style={{ marginTop: 8, fontSize: 13, fontWeight: '600', color: '#334155', textAlign: 'center' }} numberOfLines={1}>{member.name}</Text>
-                    <Text style={{ fontSize: 11, color: '#64748B', textAlign: 'center' }}>{member.role}</Text>
-                 </View>
-               ))}
-            </View>
-          </View>
-
           {/* SHORTCUT WISE */}
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Permintaan Persetujuan</Text>
@@ -234,6 +199,52 @@ export default function PayScreen({ onNavigateToWise }: PayScreenProps) {
             <QuickServiceItem icon={Gamepad2} bg="#FFF7ED" color="#EA580C" label="Topup Game" />
             <QuickServiceItem icon={WalletCards} bg="#F0FDF4" color="#16A34A" label="E-Wallet" />
             <QuickServiceItem icon={Menu} bg="#F8FAFC" color="#475569" label="Lainnya" />
+          </View>
+
+          {/* RECENT TRANSACTIONS */}
+          <View style={{ marginTop: 24, marginBottom: 8 }}>
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionTitle}>Histori Transaksi Terakhir</Text>
+              <TouchableOpacity style={styles.seeAllBtn}>
+                <Text style={styles.seeAllText}>Lihat Semua</Text>
+                <ChevronRight size={14} color="#2563EB" />
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.transactionList}>
+              {recentTransactions.map((transaction) => (
+                <TouchableOpacity key={transaction.id} style={styles.transactionItem} activeOpacity={0.8}>
+                  <View
+                    style={[
+                      styles.transactionIcon,
+                      transaction.type === 'debit' ? styles.transactionIconDebit : styles.transactionIconCredit,
+                    ]}>
+                    {transaction.type === 'debit' ? (
+                      <ArrowUpRight size={16} color="#DC2626" />
+                    ) : (
+                      <Plus size={16} color="#16A34A" />
+                    )}
+                  </View>
+
+                  <View style={styles.transactionInfo}>
+                    <Text style={styles.transactionTitle}>{transaction.title}</Text>
+                    <Text style={styles.transactionSubtitle}>{transaction.subtitle}</Text>
+                  </View>
+
+                  <View style={styles.transactionRight}>
+                    <Text
+                      style={[
+                        styles.transactionAmount,
+                        transaction.type === 'debit' ? styles.transactionAmountDebit : styles.transactionAmountCredit,
+                      ]}>
+                      {transaction.type === 'debit' ? '-' : '+'}
+                      {formatCurrency(transaction.amount)}
+                    </Text>
+                    <Text style={styles.transactionTime}>{transaction.time}</Text>
+                  </View>
+                </TouchableOpacity>
+              ))}
+            </View>
           </View>
 
         </View>
@@ -469,6 +480,67 @@ const styles = StyleSheet.create({
   alertDesc: {
     fontSize: 11,
     color: '#64748B',
+  },
+
+  // Transaction List
+  transactionList: {
+    gap: 10,
+    marginBottom: 16,
+  },
+  transactionItem: {
+    backgroundColor: '#FFF',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    borderRadius: 14,
+    padding: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  transactionIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  transactionIconDebit: {
+    backgroundColor: '#FEE2E2',
+  },
+  transactionIconCredit: {
+    backgroundColor: '#DCFCE7',
+  },
+  transactionInfo: {
+    flex: 1,
+  },
+  transactionTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#1E293B',
+    marginBottom: 2,
+  },
+  transactionSubtitle: {
+    fontSize: 11,
+    color: '#64748B',
+  },
+  transactionRight: {
+    alignItems: 'flex-end',
+  },
+  transactionAmount: {
+    fontSize: 12,
+    fontWeight: '700',
+    marginBottom: 2,
+  },
+  transactionAmountDebit: {
+    color: '#DC2626',
+  },
+  transactionAmountCredit: {
+    color: '#16A34A',
+  },
+  transactionTime: {
+    fontSize: 10,
+    color: '#94A3B8',
+    fontWeight: '500',
   },
 
   // Mini Pockets

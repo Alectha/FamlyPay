@@ -1,39 +1,29 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import {
-  Calendar,
-  ChevronRight,
-  Clock,
-  Coins,
-  Eye,
-  EyeOff,
-  Heart,
-  Landmark,
-  LightbulbIcon,
-  Plus,
-  Shield,
-  Target,
-  TrendingUp,
-  UserPlus,
-  Users,
-  X
+    ChevronRight,
+    Coins,
+    Eye,
+    EyeOff,
+    Landmark,
+    Plus,
+    Shield,
+    TrendingUp,
+    UserPlus,
+    Users,
 } from 'lucide-react-native';
 import React, { useState } from 'react';
 import {
-  Alert,
-  Dimensions,
-  Image,
-  Modal,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  ToastAndroid,
-  TouchableOpacity,
-  View
+    Alert,
+    Image,
+    Platform,
+    ScrollView,
+    StyleSheet,
+    Text,
+    ToastAndroid,
+    TouchableOpacity,
+    View
 } from 'react-native';
-
-const { width } = Dimensions.get('window');
 
 interface FamilyInvestment {
   id: string;
@@ -72,19 +62,8 @@ interface FamilyMember {
   contribution: string;
 }
 
-interface SocialFund {
-  id: string;
-  title: string;
-  organizer: string;
-  category: string;
-  contributors: number;
-  daysLeft: number;
-}
-
 export default function InvestScreen() {
   const [balanceVisible, setBalanceVisible] = useState(true);
-  const [selectedFund, setSelectedFund] = useState<SocialFund | null>(null);
-  const [showFundModal, setShowFundModal] = useState(false);
 
   // Toast notification helper
   const showToast = (message: string) => {
@@ -230,107 +209,9 @@ export default function InvestScreen() {
     { id: '4', name: 'Rina', role: 'Anak Kedua', avatar: 'https://api.dicebear.com/7.x/avataaars/png?seed=Lola', contribution: 'Rp 4.5jt' },
   ];
 
-  const socialFunds: SocialFund[] = [
-    {
-      id: '1',
-      title: 'Bantuan Korban Banjir Jawa Barat',
-      organizer: 'Palang Merah Indonesia',
-      category: 'Bencana Alam',
-      contributors: 2840,
-      daysLeft: 12,
-    },
-    {
-      id: '2',
-      title: 'Biaya Pendidikan Anak Panti Asuhan',
-      organizer: 'Yayasan Kasih Bunda',
-      category: 'Pendidikan',
-      contributors: 1247,
-      daysLeft: 18,
-    },
-    {
-      id: '3',
-      title: 'Operasi Bibir Sumbing Anak-anak',
-      organizer: 'Smile Train Indonesia',
-      category: 'Kesehatan',
-      contributors: 3582,
-      daysLeft: 25,
-    },
-  ];
-
-  const handleViewFund = (fund: SocialFund) => {
-    setSelectedFund(fund);
-    setShowFundModal(true);
-  };
-
   return (
     <View style={styles.container}>
       <LinearGradient colors={['#EFF6FF', '#F8FAFC']} style={styles.headerBg} />
-      
-      {/* Social Fund Detail Modal */}
-      <Modal
-        visible={showFundModal}
-        animationType="slide"
-        transparent={true}
-        onRequestClose={() => setShowFundModal(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Detail Donasi</Text>
-              <TouchableOpacity onPress={() => setShowFundModal(false)} activeOpacity={0.7}>
-                <X size={24} color="#64748B" />
-              </TouchableOpacity>
-            </View>
-
-            {selectedFund && (
-              <ScrollView style={styles.modalBody}>
-                <View style={[styles.socialIcon, { alignSelf: 'center', marginBottom: 16, width: 60, height: 60 }]}>
-                  <Heart size={28} color="#EC4899" />
-                </View>
-                
-                <View style={{ alignItems: 'center', marginBottom: 8 }}>
-                  <View style={[styles.categoryBadge, { marginBottom: 8 }]}>
-                    <Text style={styles.categoryText}>{selectedFund.category}</Text>
-                  </View>
-                </View>
-                
-                <Text style={styles.modalInvestmentName}>{selectedFund.title}</Text>
-                <Text style={styles.modalInvestmentDesc}>Penggalangan dana oleh {selectedFund.organizer}</Text>
-                
-                <View style={styles.modalStats}>
-                  <View style={styles.modalStatItem}>
-                    <Users size={16} color="#64748B" />
-                    <Text style={styles.modalStatText}>{selectedFund.contributors} Donatur</Text>
-                  </View>
-                  <View style={styles.modalStatItem}>
-                    <Calendar size={16} color="#64748B" />
-                    <Text style={styles.modalStatText}>{selectedFund.daysLeft} hari lagi</Text>
-                  </View>
-                </View>
-
-                <LinearGradient
-                  colors={['#EC4899', '#DB2777']}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={styles.donateButton}
-                >
-                  <TouchableOpacity 
-                    style={styles.donateButtonInner}
-                    onPress={() => {
-                      showToast('Donasi sekarang');
-                      setShowFundModal(false);
-                    }}
-                    activeOpacity={0.7}
-                  >
-                    <Heart size={18} color="#FFF" />
-                    <Text style={styles.donateButtonText}>Donasi Sekarang</Text>
-                  </TouchableOpacity>
-                </LinearGradient>
-              </ScrollView>
-            )}
-          </View>
-        </View>
-      </Modal>
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {/* Header */}
@@ -381,29 +262,6 @@ export default function InvestScreen() {
           </View>
         </View>
 
-        {/* Action Buttons */}
-        <View style={styles.actionButtons}>
-          <TouchableOpacity 
-            style={styles.actionButton}
-            onPress={() => showToast('Tambah kontribusi')}
-            activeOpacity={0.7}
-          >
-            <View style={styles.actionIcon}>
-              <Plus size={20} color="#6366F1" />
-            </View>
-            <Text style={styles.actionText}>Kontribusi</Text>
-          </TouchableOpacity>
-          <TouchableOpacity 
-            style={styles.actionButton}
-            onPress={() => showToast('Buat target baru')}
-            activeOpacity={0.7}
-          >
-            <View style={styles.actionIcon}>
-              <Target size={20} color="#6366F1" />
-            </View>
-            <Text style={styles.actionText}>Buat Target</Text>
-          </TouchableOpacity>
-        </View>
       </LinearGradient>
 
       {/* Family Members - Compact */}
@@ -493,58 +351,6 @@ export default function InvestScreen() {
           <Plus size={20} color="#2563EB" />
           <Text style={styles.addInvestmentText}>Buat Investasi Baru</Text>
         </TouchableOpacity>
-      </View>
-
-      {/* Social Fund - Compact */}
-      <View style={styles.section}>
-        <View style={styles.sectionHeader}>
-          <View style={styles.socialHeader}>
-            <Heart size={18} color="#EC4899" />
-            <Text style={styles.sectionTitle}>Social Fund</Text>
-          </View>
-          <TouchableOpacity 
-            onPress={() => showToast('Lihat semua social fund')}
-            activeOpacity={0.7}
-          >
-            <Text style={styles.seeAllText}>Lihat Semua</Text>
-          </TouchableOpacity>
-        </View>
-        <Text style={styles.socialSubtitle}>Berdonasi bersama untuk kebaikan yang lebih luas</Text>
-
-        {socialFunds.map((fund) => (
-          <TouchableOpacity 
-            key={fund.id} 
-            style={styles.socialCard}
-            onPress={() => handleViewFund(fund)}
-            activeOpacity={0.7}
-          >
-            <View style={styles.socialIcon}>
-              <Heart size={18} color="#EC4899" />
-            </View>
-            <View style={styles.socialInfo}>
-              <View style={styles.socialTitleRow}>
-                <Text style={styles.socialTitle}>{fund.title}</Text>
-                <View style={styles.categoryBadge}>
-                  <Text style={styles.categoryText}>{fund.category}</Text>
-                </View>
-              </View>
-              <Text style={styles.socialOrganizer}>{fund.organizer}</Text>
-              
-              <View style={styles.socialMeta}>
-                <View style={styles.socialStats}>
-                  <View style={styles.socialStatItem}>
-                    <Users size={11} color="#64748B" />
-                    <Text style={styles.socialStatText}>{fund.contributors} donatur</Text>
-                  </View>
-                  <View style={styles.socialStatItem}>
-                    <Calendar size={11} color="#64748B" />
-                    <Text style={styles.socialStatText}>{fund.daysLeft} hari lagi</Text>
-                  </View>
-                </View>
-              </View>
-            </View>
-          </TouchableOpacity>
-        ))}
       </View>
 
       {/* Investment Tips */}
